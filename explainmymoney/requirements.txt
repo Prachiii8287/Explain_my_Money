@@ -1,6 +1,8 @@
 django>=4.2
+gunicorn
 pdfplumber
 pytesseract
 Pillow
 anthropic
 python-dotenv
+whitenoise
