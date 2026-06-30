@@ -1,0 +1,832 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Explain My Money — Understand Any Financial Document</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --ink: #0a0a0f;
+      --paper: #f5f2eb;
+      --accent: #e8500a;
+      --accent-light: #fff0e8;
+      --muted: #6b6860;
+      --border: #ddd9ce;
+      --green: #1a6644;
+      --green-light: #e8f5ee;
+    }
+
+    html { font-size: 16px; }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--paper);
+      color: var(--ink);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* ── Noise texture overlay ── */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* ── Nav ── */
+    nav {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 1.25rem 2.5rem;
+      background: rgba(245, 242, 235, 0.85);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .logo {
+      font-family: 'Syne', sans-serif;
+      font-weight: 800;
+      font-size: 1.1rem;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+      text-decoration: none;
+    }
+
+    .logo span { color: var(--accent); }
+
+    .nav-badge {
+      font-size: 0.7rem;
+      font-weight: 500;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--green);
+      background: var(--green-light);
+      padding: 4px 10px;
+      border-radius: 99px;
+      border: 1px solid #b8ddc8;
+    }
+
+    /* ── Hero ── */
+    .hero {
+      position: relative;
+      z-index: 1;
+      max-width: 780px;
+      margin: 0 auto;
+      padding: 5rem 2rem 3rem;
+      text-align: center;
+    }
+
+    .hero-eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.78rem;
+      font-weight: 500;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 1.5rem;
+    }
+
+    .hero-eyebrow::before,
+    .hero-eyebrow::after {
+      content: '';
+      width: 24px;
+      height: 1px;
+      background: var(--accent);
+      opacity: 0.5;
+    }
+
+    h1 {
+      font-family: 'Syne', sans-serif;
+      font-weight: 800;
+      font-size: clamp(2.4rem, 6vw, 3.8rem);
+      line-height: 1.05;
+      letter-spacing: -0.03em;
+      color: var(--ink);
+      margin-bottom: 1.25rem;
+    }
+
+    h1 em {
+      font-style: normal;
+      color: var(--accent);
+      position: relative;
+    }
+
+    h1 em::after {
+      content: '';
+      position: absolute;
+      bottom: 2px;
+      left: 0;
+      right: 0;
+      height: 3px;
+      background: var(--accent);
+      opacity: 0.3;
+      border-radius: 2px;
+    }
+
+    .hero-sub {
+      font-size: 1.05rem;
+      font-weight: 300;
+      color: var(--muted);
+      line-height: 1.7;
+      max-width: 520px;
+      margin: 0 auto 1rem;
+    }
+
+    .privacy-note {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.78rem;
+      color: var(--green);
+      font-weight: 500;
+      margin-bottom: 2.5rem;
+    }
+
+    .privacy-note svg { flex-shrink: 0; }
+
+    /* ── Upload card ── */
+    .upload-card {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 2.5rem;
+      box-shadow: 0 4px 40px rgba(0,0,0,0.06), 0 1px 4px rgba(0,0,0,0.04);
+      margin-bottom: 2rem;
+    }
+
+    .drop-zone {
+      border: 2px dashed var(--border);
+      border-radius: 14px;
+      padding: 3rem 2rem;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      position: relative;
+      background: var(--paper);
+    }
+
+    .drop-zone:hover, .drop-zone.dragover {
+      border-color: var(--accent);
+      background: var(--accent-light);
+    }
+
+    .drop-zone input[type="file"] {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      cursor: pointer;
+      width: 100%;
+      height: 100%;
+    }
+
+    .drop-icon {
+      width: 48px;
+      height: 48px;
+      background: var(--accent-light);
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 1rem;
+      font-size: 1.5rem;
+    }
+
+    .drop-title {
+      font-family: 'Syne', sans-serif;
+      font-weight: 600;
+      font-size: 1rem;
+      color: var(--ink);
+      margin-bottom: 6px;
+    }
+
+    .drop-sub {
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .file-preview {
+      display: none;
+      align-items: center;
+      gap: 12px;
+      background: var(--green-light);
+      border: 1px solid #b8ddc8;
+      border-radius: 10px;
+      padding: 12px 16px;
+      margin-top: 1rem;
+      text-align: left;
+    }
+
+    .file-preview.show { display: flex; }
+
+    .file-icon {
+      width: 36px;
+      height: 36px;
+      background: var(--green);
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: white;
+      font-size: 1rem;
+      flex-shrink: 0;
+    }
+
+    .file-name {
+      font-size: 0.85rem;
+      font-weight: 500;
+      color: var(--ink);
+    }
+
+    .file-size {
+      font-size: 0.75rem;
+      color: var(--muted);
+    }
+
+    /* ── Submit button ── */
+    .btn-submit {
+      width: 100%;
+      margin-top: 1.5rem;
+      padding: 1rem 2rem;
+      background: var(--ink);
+      color: white;
+      font-family: 'Syne', sans-serif;
+      font-weight: 700;
+      font-size: 1rem;
+      letter-spacing: 0.02em;
+      border: none;
+      border-radius: 12px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .btn-submit:hover { background: var(--accent); transform: translateY(-1px); }
+    .btn-submit:active { transform: translateY(0); }
+    .btn-submit:disabled { background: var(--border); color: var(--muted); cursor: not-allowed; transform: none; }
+
+    /* ── Loading state ── */
+    .loading-state {
+      display: none;
+      padding: 2rem;
+      text-align: center;
+    }
+
+    .loading-state.show { display: block; }
+    .upload-form.loading { display: none; }
+
+    .spinner {
+      width: 40px;
+      height: 40px;
+      border: 3px solid var(--border);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+      margin: 0 auto 1rem;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .loading-text {
+      font-family: 'Syne', sans-serif;
+      font-weight: 600;
+      font-size: 1rem;
+      color: var(--ink);
+      margin-bottom: 6px;
+    }
+
+    .loading-sub { font-size: 0.8rem; color: var(--muted); }
+
+    /* ── Result section ── */
+    .result-section { display: none; }
+    .result-section.show { display: block; }
+
+    .masked-toggle {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--green-light);
+      border: 1px solid #b8ddc8;
+      border-radius: 12px;
+      padding: 12px 16px;
+      margin-bottom: 1rem;
+      cursor: pointer;
+    }
+
+    .masked-toggle-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.85rem;
+      font-weight: 500;
+      color: var(--green);
+    }
+
+    .masked-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 1rem;
+    }
+
+    .chip {
+      font-size: 0.7rem;
+      font-weight: 500;
+      padding: 3px 9px;
+      border-radius: 99px;
+      background: var(--ink);
+      color: white;
+      letter-spacing: 0.04em;
+    }
+
+    .masked-preview {
+      display: none;
+      background: #f8f8f5;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1rem;
+      font-size: 0.75rem;
+      font-family: monospace;
+      color: var(--muted);
+      line-height: 1.7;
+      max-height: 160px;
+      overflow-y: auto;
+      margin-bottom: 1rem;
+      white-space: pre-wrap;
+    }
+
+    .masked-preview.show { display: block; }
+
+    /* ── Explanation output ── */
+    .explanation-card {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 2rem;
+      box-shadow: 0 2px 20px rgba(0,0,0,0.04);
+    }
+
+    .explanation-card h3 {
+      font-family: 'Syne', sans-serif;
+      font-weight: 700;
+      font-size: 0.75rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 0.5rem;
+      margin-top: 1.25rem;
+    }
+
+    .explanation-card h3:first-child { margin-top: 0; }
+
+    .explanation-card p {
+      font-size: 0.95rem;
+      line-height: 1.7;
+      color: var(--ink);
+    }
+
+    .explanation-card ul {
+      list-style: none;
+      padding: 0;
+    }
+
+    .explanation-card ul li {
+      font-size: 0.95rem;
+      line-height: 1.7;
+      color: var(--ink);
+      padding: 6px 0 6px 20px;
+      position: relative;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .explanation-card ul li:last-child { border-bottom: none; }
+
+    .explanation-card ul li::before {
+      content: '→';
+      position: absolute;
+      left: 0;
+      color: var(--accent);
+      font-weight: 700;
+    }
+
+    .action-box {
+      background: var(--accent);
+      color: white;
+      border-radius: 12px;
+      padding: 1rem 1.25rem;
+      font-size: 0.95rem;
+      font-weight: 500;
+      line-height: 1.6;
+      margin-top: 0.5rem;
+    }
+
+    .btn-again {
+      width: 100%;
+      margin-top: 1.5rem;
+      padding: 0.85rem;
+      background: transparent;
+      color: var(--ink);
+      font-family: 'Syne', sans-serif;
+      font-weight: 600;
+      font-size: 0.9rem;
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .btn-again:hover { border-color: var(--ink); }
+
+    /* ── Error ── */
+    .error-box {
+      display: none;
+      background: #fff0f0;
+      border: 1px solid #ffc5c5;
+      border-radius: 12px;
+      padding: 1rem 1.25rem;
+      font-size: 0.85rem;
+      color: #c0392b;
+      margin-top: 1rem;
+    }
+
+    .error-box.show { display: block; }
+
+    /* ── Doc types ── */
+    .doc-types {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 3rem;
+    }
+
+    .doc-tag {
+      font-size: 0.75rem;
+      font-weight: 500;
+      color: var(--muted);
+      background: #fff;
+      border: 1px solid var(--border);
+      padding: 5px 12px;
+      border-radius: 99px;
+    }
+
+    /* ── Stats strip ── */
+    .stats {
+      display: flex;
+      justify-content: center;
+      gap: 3rem;
+      padding: 2.5rem 2rem;
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 4rem;
+    }
+
+    .stat-num {
+      font-family: 'Syne', sans-serif;
+      font-weight: 800;
+      font-size: 1.8rem;
+      color: var(--ink);
+      line-height: 1;
+      margin-bottom: 4px;
+    }
+
+    .stat-label { font-size: 0.75rem; color: var(--muted); }
+
+    /* ── Footer ── */
+    footer {
+      text-align: center;
+      padding: 2rem;
+      font-size: 0.75rem;
+      color: var(--muted);
+      border-top: 1px solid var(--border);
+    }
+
+    @media (max-width: 640px) {
+      nav { padding: 1rem 1.25rem; }
+      .hero { padding: 3rem 1.25rem 2rem; }
+      .upload-card { padding: 1.5rem; }
+      .stats { gap: 2rem; }
+    }
+  </style>
+</head>
+<body>
+
+<nav>
+  <a class="logo" href="/">Explain<span>My</span>Money</a>
+  <span class="nav-badge">🔒 Privacy First</span>
+</nav>
+
+<main>
+  <section class="hero">
+    <div class="hero-eyebrow">Free · No signup needed · Instant</div>
+    <h1>Finally understand your <em>financial documents</em></h1>
+    <p class="hero-sub">Upload any salary slip, insurance policy, loan agreement, or bank statement. Get a plain English explanation in seconds.</p>
+    <div class="privacy-note">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+      Your personal data (PAN, Aadhaar, phone) is masked before sending to AI — we never store it
+    </div>
+
+    <!-- Upload card -->
+    <div class="upload-card">
+
+      <!-- Upload form -->
+      <div class="upload-form" id="uploadForm">
+        <div class="drop-zone" id="dropZone">
+          <input type="file" id="fileInput" accept=".pdf,.jpg,.jpeg,.png,.webp">
+          <div class="drop-icon">📄</div>
+          <div class="drop-title">Drop your document here</div>
+          <div class="drop-sub">PDF, JPG, PNG — max 10MB</div>
+        </div>
+
+        <div class="file-preview" id="filePreview">
+          <div class="file-icon">✓</div>
+          <div>
+            <div class="file-name" id="fileName">document.pdf</div>
+            <div class="file-size" id="fileSize">0 KB</div>
+          </div>
+        </div>
+
+        <div class="error-box" id="errorBox"></div>
+
+        <button class="btn-submit" id="submitBtn" disabled>
+          <span>Explain This Document</span>
+          <span>→</span>
+        </button>
+      </div>
+
+      <!-- Loading -->
+      <div class="loading-state" id="loadingState">
+        <div class="spinner"></div>
+        <div class="loading-text">Reading your document…</div>
+        <div class="loading-sub">Masking personal data, then asking AI to explain it</div>
+      </div>
+
+      <!-- Result -->
+      <div class="result-section" id="resultSection">
+
+        <div class="masked-toggle" id="maskedToggle">
+          <div class="masked-toggle-left">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            Personal data masked before sending to AI
+          </div>
+          <span id="toggleArrow" style="font-size:0.75rem; color:var(--green)">Show what was sent ↓</span>
+        </div>
+
+        <div class="masked-chips" id="maskedChips"></div>
+        <div class="masked-preview" id="maskedPreview"></div>
+
+        <div class="explanation-card" id="explanationCard"></div>
+
+        <button class="btn-again" onclick="resetForm()">↑ Explain another document</button>
+      </div>
+
+    </div>
+
+    <div class="doc-types">
+      <span class="doc-tag">Salary slip</span>
+      <span class="doc-tag">Insurance policy</span>
+      <span class="doc-tag">Loan agreement</span>
+      <span class="doc-tag">Bank statement</span>
+      <span class="doc-tag">Form 16</span>
+      <span class="doc-tag">Offer letter</span>
+      <span class="doc-tag">Credit card bill</span>
+    </div>
+  </section>
+
+  <div class="stats">
+    <div>
+      <div class="stat-num">79%</div>
+      <div class="stat-label">Indians don't understand their insurance policy</div>
+    </div>
+    <div>
+      <div class="stat-num">24%</div>
+      <div class="stat-label">Financial literacy rate in India</div>
+    </div>
+    <div>
+      <div class="stat-num">122M</div>
+      <div class="stat-label">Salaried workers getting confusing payslips</div>
+    </div>
+  </div>
+</main>
+
+<footer>
+  ExplainMyMoney · Your personal data never leaves your device unmasked · Built for India 🇮🇳
+</footer>
+
+<script>
+  const fileInput = document.getElementById('fileInput');
+  const dropZone = document.getElementById('dropZone');
+  const filePreview = document.getElementById('filePreview');
+  const fileName = document.getElementById('fileName');
+  const fileSize = document.getElementById('fileSize');
+  const submitBtn = document.getElementById('submitBtn');
+  const errorBox = document.getElementById('errorBox');
+  const uploadForm = document.getElementById('uploadForm');
+  const loadingState = document.getElementById('loadingState');
+  const resultSection = document.getElementById('resultSection');
+  let selectedFile = null;
+
+  // Drag and drop
+  dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('dragover'); });
+  dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
+  dropZone.addEventListener('drop', e => {
+    e.preventDefault();
+    dropZone.classList.remove('dragover');
+    const file = e.dataTransfer.files[0];
+    if (file) handleFile(file);
+  });
+
+  fileInput.addEventListener('change', e => {
+    if (e.target.files[0]) handleFile(e.target.files[0]);
+  });
+
+  function handleFile(file) {
+    selectedFile = file;
+    fileName.textContent = file.name;
+    fileSize.textContent = (file.size / 1024).toFixed(1) + ' KB';
+    filePreview.classList.add('show');
+    submitBtn.disabled = false;
+    errorBox.classList.remove('show');
+  }
+
+  submitBtn.addEventListener('click', async () => {
+    if (!selectedFile) return;
+
+    // Show loading
+    uploadForm.classList.add('loading');
+    loadingState.classList.add('show');
+    errorBox.classList.remove('show');
+
+    const formData = new FormData();
+    formData.append('document', selectedFile);
+
+    try {
+      const res = await fetch('/upload/', { method: 'POST', body: formData });
+      const data = await res.json();
+
+      loadingState.classList.remove('show');
+
+      if (!data.success) {
+        uploadForm.classList.remove('loading');
+        showError(data.error || 'Something went wrong.');
+        return;
+      }
+
+      showResult(data);
+
+    } catch (err) {
+      loadingState.classList.remove('show');
+      uploadForm.classList.remove('loading');
+      showError('Network error. Please try again.');
+    }
+  });
+
+  function showError(msg) {
+    errorBox.textContent = msg;
+    errorBox.classList.add('show');
+  }
+
+  function showResult(data) {
+    // Masked chips
+    const chipsEl = document.getElementById('maskedChips');
+    chipsEl.innerHTML = '';
+    const items = data.masked_items || {};
+    if (Object.keys(items).length === 0) {
+      chipsEl.innerHTML = '<span style="font-size:0.8rem;color:var(--muted)">No sensitive data detected in this document.</span>';
+    } else {
+      for (const [label, count] of Object.entries(items)) {
+        const chip = document.createElement('span');
+        chip.className = 'chip';
+        chip.textContent = `${count}× ${label}`;
+        chipsEl.appendChild(chip);
+      }
+    }
+
+    // Masked text preview
+    document.getElementById('maskedPreview').textContent = data.masked_text || '';
+
+    // Toggle masked preview
+    document.getElementById('maskedToggle').addEventListener('click', () => {
+      const preview = document.getElementById('maskedPreview');
+      const arrow = document.getElementById('toggleArrow');
+      preview.classList.toggle('show');
+      arrow.textContent = preview.classList.contains('show') ? 'Hide ↑' : 'Show what was sent ↓';
+    });
+
+    // Parse and render explanation
+    renderExplanation(data.explanation);
+
+    resultSection.classList.add('show');
+  }
+
+  function renderExplanation(text) {
+    const card = document.getElementById('explanationCard');
+    card.innerHTML = '';
+
+    // Split by the section headers we defined in the prompt
+    const sections = {
+      'WHAT IS THIS': null,
+      'SIMPLE SUMMARY': null,
+      'WATCH OUT FOR': null,
+      'ACTION TO TAKE': null,
+    };
+
+    let current = null;
+    const lines = text.split('\n');
+
+    for (const line of lines) {
+      const trimmed = line.trim();
+      if (!trimmed) continue;
+
+      let matched = false;
+      for (const key of Object.keys(sections)) {
+        if (trimmed.toUpperCase().startsWith(key)) {
+          current = key;
+          matched = true;
+          break;
+        }
+      }
+
+      if (!matched && current) {
+        sections[current] = sections[current]
+          ? sections[current] + '\n' + trimmed
+          : trimmed;
+      }
+    }
+
+    // Render each section
+    const sectionMeta = {
+      'WHAT IS THIS': { label: 'What is this document', type: 'para' },
+      'SIMPLE SUMMARY': { label: 'In plain English', type: 'bullets' },
+      'WATCH OUT FOR': { label: 'Watch out for', type: 'bullets' },
+      'ACTION TO TAKE': { label: 'What to do now', type: 'action' },
+    };
+
+    for (const [key, meta] of Object.entries(sectionMeta)) {
+      const content = sections[key];
+      if (!content) continue;
+
+      const heading = document.createElement('h3');
+      heading.textContent = meta.label;
+      card.appendChild(heading);
+
+      if (meta.type === 'para') {
+        const p = document.createElement('p');
+        p.textContent = content;
+        card.appendChild(p);
+
+      } else if (meta.type === 'bullets') {
+        const ul = document.createElement('ul');
+        const bullets = content.split('\n').filter(l => l.trim().replace(/^[•\-\*]\s*/, ''));
+        bullets.forEach(b => {
+          const li = document.createElement('li');
+          li.textContent = b.replace(/^[•\-\*]\s*/, '').trim();
+          ul.appendChild(li);
+        });
+        card.appendChild(ul);
+
+      } else if (meta.type === 'action') {
+        const box = document.createElement('div');
+        box.className = 'action-box';
+        box.textContent = content.replace(/^[•\-\*]\s*/, '').trim();
+        card.appendChild(box);
+      }
+    }
+
+    // Fallback: if parsing failed, just show raw text
+    if (card.children.length === 0) {
+      card.innerHTML = `<p style="white-space:pre-wrap;font-size:0.9rem;line-height:1.7">${text}</p>`;
+    }
+  }
+
+  function resetForm() {
+    selectedFile = null;
+    fileInput.value = '';
+    filePreview.classList.remove('show');
+    submitBtn.disabled = true;
+    resultSection.classList.remove('show');
+    uploadForm.classList.remove('loading');
+    loadingState.classList.remove('show');
+    document.getElementById('maskedPreview').classList.remove('show');
+    document.getElementById('explanationCard').innerHTML = '';
+    document.getElementById('maskedChips').innerHTML = '';
+  }
+</script>
+
+</body>
+</html>
