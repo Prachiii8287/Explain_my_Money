@@ -51,3 +51,4 @@ Open http://127.0.0.1:8000 — done.
 2. Connect repo at railway.app
 3. Add ANTHROPIC_API_KEY as environment variable
 4. Deploy — live in 2 minutes
+5. Live Link to project : https://explainmymoney-production.up.railway.app/
